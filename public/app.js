@@ -1,6 +1,193 @@
 'use strict';
-const PROTOCOL=141, SESSION='retail-flow-room-v5', CACHE='retail-flow-cache-v5', AUTH='retail-flow-admin-v5', LEGACY_SESSION='retail-flow-session-v4', OLD_SESSION='retail-flow-session-v3', OLD_CONF='retail-flow-connection-v1', AUDIO='retail-flow-voice-v1';
+const PROTOCOL=141, SESSION='retail-flow-room-v5', CACHE='retail-flow-cache-v5', AUTH='retail-flow-admin-v5', LEGACY_SESSION='retail-flow-session-v4', OLD_SESSION='retail-flow-session-v3', OLD_CONF='retail-flow-connection-v1';
 const $=id=>document.getElementById(id);
+const LANGUAGE='retail-flow-language-v1', VIEWER='retail-flow-person-v1';
+let language=saved(LANGUAGE)==='en'?'en':'es',lastNotice='';
+const EN=Object.freeze({
+ "Tu posición": "Your position",
+ "Tu nombre": "Your name",
+ "Elige tu nombre": "Choose your name",
+ "Tú": "You",
+ "1 persona antes que tú": "1 person ahead of you",
+ " personas antes que tú": " people ahead of you",
+ "Eres el siguiente": "You are next",
+ "Estás atendiendo": "You are serving",
+ "Estás fuera de la cola": "You are away from the queue",
+ "Posición sin confirmar": "Position unconfirmed",
+ "Selecciona tu nombre para ver tu posición.": "Select your name to see your position.",
+ "Actualizando…": "Refreshing…",
+ "Actualizando… se volverá a consultar.": "Refreshing… will check again.",
+ "Última actualización: ": "Last refreshed: ",
+ "Historial pendiente de sincronizar. Pulsa Actualizar.": "Activity is not yet synced. Tap Refresh.",
+ "Sin conexión. No se pudo actualizar el historial.": "Offline. Could not refresh activity.",
+ "Tiempo en atención": "Time serving",
+ "El tiempo es orientativo.": "Time is approximate.",
+ "Turnos de atención": "Customer service turns",
+ "Secciones": "Sections",
+ "Turnos": "Queue",
+ "Movimientos": "Activity",
+ "Equipo": "Team",
+ "Conecta tu tienda": "Connect your store",
+ "Usa el enlace de sala de tu equipo o introduce sus datos una sola vez.": "Use your team’s room link or enter its details once.",
+ "Conectar sala": "Connect room",
+ "SIGUIENTE EN ATENDER": "NEXT TO SERVE",
+ "Atender cliente": "Serve customer",
+ "Otra persona": "Another person",
+ "Cliente recurrente": "Returning customer",
+ "Atendiendo": "Serving",
+ "Cola de atención": "Service queue",
+ "Fuera": "Away",
+ "Historial de movimientos": "Activity history",
+ "Actualizar": "Refresh",
+ "Conecta la sala para consultar los movimientos.": "Connect the room to view activity.",
+ "Acceso": "Access",
+ "Clave personal de administrador": "Personal admin key",
+ "Clave privada de Kartick o Diyal": "Kartick or Diyal’s private key",
+ "Activar administración": "Enable admin access",
+ "Salir del modo administrador": "Sign out of admin mode",
+ "Nombre del vendedor": "Staff member’s name",
+ "Añadir": "Add",
+ "Conexión de la tienda": "Store connection",
+ "Configurar sala": "Room settings",
+ "URL del proyecto Supabase": "Supabase project URL",
+ "Clave pública (publishable o anon)": "Public key (publishable or anon)",
+ "Código privado de la sala": "Private room code",
+ "UUID de la sala": "Room UUID",
+ "Copiar enlace de consulta": "Copy view-only link",
+ "Desconectar este móvil": "Disconnect this device",
+ "Cerrar": "Close",
+ "Conectando…": "Connecting…",
+ "Sin sala": "No room",
+ "● Consulta": "● View only",
+ "Sin confirmar": "Unconfirmed",
+ "Tiempo real": "Live",
+ "Actualización automática": "Automatic refresh",
+ "Desconectado": "Disconnected",
+ "Mi tienda": "My store",
+ "Todos ocupados o fuera": "Everyone is busy or away",
+ "Recuperando tu sala…": "Restoring your room…",
+ "Última cola guardada · esperando conexión": "Last saved queue · waiting for connection",
+ "Confirmando cambio…": "Confirming change…",
+ "Recibe al próximo cliente": "Serve the next customer",
+ "No hay nadie disponible": "No one is available",
+ "No hay vendedores": "No staff members",
+ " disponibles": " available",
+ "En atención": "Serving",
+ "Terminó": "Done",
+ "Salir": "Step out",
+ "Siguiente": "Next",
+ "Mover": "Move",
+ "Nadie en espera.": "No one waiting.",
+ "Atender": "Serve",
+ "Disponible": "Available",
+ "Retirar": "Remove",
+ "Acceso sin confirmar": "Access unconfirmed",
+ "Consulta": "View only",
+ "Puedes gestionar la cola de toda la tienda.": "You can manage the store’s entire queue.",
+ "Solo Kartick y Diyal pueden modificar los turnos.": "Only Kartick and Diyal can change turns.",
+ "La sala está guardada en este navegador. El enlace de consulta nunca incluye la clave de administrador.": "The room is saved in this browser. The view-only link never includes the admin key.",
+ "Conecta tu sala una vez. No uses la clave secret ni service_role.": "Connect your room once. Do not use a secret or service_role key.",
+ "La conexión se conserva en este navegador.": "The connection is saved in this browser.",
+ "Por ": "By ",
+ "Cargando movimientos…": "Loading activity…",
+ "Sin movimientos.": "No activity yet.",
+ "Historial no disponible.": "Activity history unavailable.",
+ "No se ha podido actualizar el historial.": "Could not refresh activity.",
+ "Vendedor": "Staff member",
+ "Asignar cliente": "Assign customer",
+ "Elige a quien atiende. Volverá al final al terminar.": "Choose who will serve the customer. They will return to the end of the queue when done.",
+ "Actual": "Current",
+ "Selecciona su nueva posición. Los demás mantienen su orden relativo.": "Select the new position. Everyone else keeps their relative order.",
+ "Se elimina del equipo, no del historial.": "This removes the staff member from the team, not from activity history.",
+ "Retirar del equipo": "Remove from team",
+ "El vendedor no está disponible.": "This staff member is not available.",
+ "Ha cambiado el siguiente.": "The next person has changed.",
+ "Posición inválida.": "Invalid position.",
+ "Ya no está fuera.": "This staff member is no longer away.",
+ "La atención ha cambiado.": "The active customer service has changed.",
+ "Nombre inválido o duplicado.": "Invalid or duplicate name.",
+ "Finaliza primero la atención.": "Finish serving the customer first.",
+ "Acción no válida.": "Invalid action.",
+ "Introduce la URL HTTPS de Supabase.": "Enter the HTTPS Supabase URL.",
+ "Usa solo la clave pública.": "Use only the public key.",
+ "La clave JWT debe ser anon.": "The JWT key must be anon.",
+ "Clave pública no reconocida.": "Unrecognised public key.",
+ "Código de sala inválido.": "Invalid room code.",
+ "La administración solo durará en esta pestaña. No se pudo guardar la clave.": "Admin access will only last in this tab. The key could not be saved.",
+ "No se pudo borrar la clave guardada. No entregues el móvil: vuelve a intentar o revoca la clave en Supabase antes de entregar el móvil.": "Could not delete the saved key. Do not hand over the device; retry or revoke the key in Supabase first.",
+ "No se pudo borrar la clave guardada. No entregues el móvil: vuelve a intentar o revoca la clave en Supabase.": "Could not delete the saved key. Do not hand over the device; retry or revoke it in Supabase.",
+ "No se pudo actualizar la conexión guardada. Comprueba el almacenamiento del navegador.": "Could not update the saved connection. Check browser storage.",
+ "La sala no se ha guardado. Conserva su enlace privado.": "The room was not saved. Keep its private link.",
+ "No se pudo guardar la última cola. La conexión sigue dependiendo de Supabase.": "Could not save the latest queue. The connection still depends on Supabase.",
+ "No se pudo contactar con la sala.": "Could not contact the room.",
+ "Actualiza Supabase con la migración V1.4.1 (compatible con V1.5.1).": "Update Supabase with the V1.4.1 migration (compatible with V1.5.1).",
+ "Acceso no autorizado. Comprueba los datos de sala o tu clave.": "Unauthorised access. Check room details or your key.",
+ "Respuesta incompleta.": "Incomplete response.",
+ "Respuesta de sala inválida.": "Invalid room response.",
+ "Estado de sala inválido.": "Invalid room state.",
+ "La clave de administrador ya no es válida. Continúas en modo consulta.": "The admin key is no longer valid. You are now in view-only mode.",
+ "El acceso cambió en otra pestaña.": "Access changed in another tab.",
+ "Solo los administradores conectados pueden modificar turnos.": "Only connected admins can change turns.",
+ "La cola ha cambiado. Revisa la acción y vuelve a seleccionar.": "The queue has changed. Review the action and select again.",
+ "La conexión cambió. Comprueba la cola al volver.": "The connection changed. Check the queue when you return.",
+ "Otro dispositivo cambió la cola. Comprueba el nuevo orden.": "Another device changed the queue. Check the new order.",
+ "La cola ha cambiado o no está confirmada. Vuelve a seleccionar.": "The queue changed or is unconfirmed. Select again.",
+ "La clave privada debe tener 64 caracteres hexadecimales.": "The private key must contain 64 hexadecimal characters.",
+ "Clave de administrador incorrecta.": "Incorrect admin key.",
+ "Modo consulta. Había una operación pendiente: comprueba los movimientos al recuperar la conexión.": "View-only mode. There was a pending operation: check activity when you reconnect.",
+ "Ahora estás en modo consulta.": "You are now in view-only mode.",
+ "Consulta en esta pestaña. No se pudo borrar la clave guardada: revócala antes de entregar el móvil.": "View only in this tab. The saved key could not be deleted: revoke it before handing over the device.",
+ "¿Desconectar este móvil? La cola se conserva en Supabase.": "Disconnect this device? The queue stays in Supabase.",
+ "Móvil desconectado.": "Device disconnected.",
+ "Móvil desconectado en esta pestaña; revoca la clave guardada antes de entregar el móvil.": "Device disconnected in this tab; revoke the saved key before handing it over.",
+ "Enlace de consulta copiado. Compártelo solo con el equipo.": "View-only link copied. Only share it with the team.",
+ "No se pudo copiar. Comprueba los permisos del portapapeles.": "Could not copy. Check clipboard permissions.",
+ "Sin conexión. No se pueden modificar turnos.": "Offline. Turns cannot be changed.",
+ "Se incorpora al equipo": "Joined the team",
+ "Comienza atención": "Started serving",
+ "Comienza atención · Cliente recurrente": "Started serving · Returning customer",
+ "Atención manual": "Manually assigned customer",
+ "Se coloca como siguiente": "Moved to next",
+ "Cede turno": "Skipped turn",
+ "Sale de la cola": "Left the queue",
+ "Vuelve a la cola": "Returned to the queue",
+ "Finaliza atención": "Finished serving",
+ "Sale del equipo": "Left the team",
+ "Nueva jornada": "New workday",
+ "Atención manual · Consume turno": "Manually assigned customer",
+ "Finaliza · Venta": "Finished · Sale",
+ "Finaliza · Sin venta": "Finished · No sale",
+ "Finaliza · Solo mirando": "Finished · Just browsing",
+ "No disponible · Descanso": "Unavailable · Break",
+ "No disponible · Reposición": "Unavailable · Restocking"
+});
+const tx=(text)=>{
+ if(language!=='en'||typeof text!=='string')return text;
+ if(Object.hasOwn(EN,text))return EN[text];
+ const suffices=[[' La cola visible no está confirmada.',' The displayed queue is unconfirmed.'],[' Revisa la cola antes de repetir.',' Check the queue before retrying.']];
+ for(const [suffix,translated] of suffices)if(text.endsWith(suffix))return tx(text.slice(0,-suffix.length))+translated;
+ if(/^\d+ disponibles$/.test(text))return text.replace(' disponibles',' available');
+ if(/^No se confirmó la operación \(\d+\)\.$/.test(text))return text.replace('No se confirmó la operación','Operation was not confirmed');
+ if(/^Mueve a posición \d+$/.test(text))return text.replace('Mueve a posición','Moved to position');
+ if(text.startsWith('No disponible · '))return 'Unavailable';
+ if(text.startsWith('Administración activa: '))return text.replace('Administración activa: ','Admin access active: ').replace(' · solo esta pestaña',' · this tab only');
+ return text;
+};
+const uiLocale=()=>language==='en'?'en-GB':'es-ES';
+function applyLocale(){
+ if(document.documentElement)document.documentElement.lang=language;
+ document.title=language==='en'?'Retail Flow · Queue':'Retail Flow · Turnos';
+ document.querySelectorAll('[data-i18n]').forEach(x=>{x.textContent=tx(x.dataset.i18n)});
+ document.querySelectorAll('[data-i18n-placeholder]').forEach(x=>x.setAttribute('placeholder',tx(x.dataset.i18nPlaceholder)));
+ document.querySelectorAll('[data-i18n-aria]').forEach(x=>x.setAttribute('aria-label',tx(x.dataset.i18nAria)));
+ $('langES').setAttribute('aria-pressed',String(language==='es'));
+ $('langEN').setAttribute('aria-pressed',String(language==='en'));
+}
+function setLanguage(value){
+ if(value!=='en'&&value!=='es')return;
+ if(language!==value){close();language=value;try{localStorage.setItem(LANGUAGE,JSON.stringify(value))}catch{}}
+ applyLocale();render();renderHistory();msg(lastNotice);
+}
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const blank=()=>({team:[],queue:[],busy:[],away:[],store:'Mi tienda'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -43,44 +230,14 @@ function validate(c){
  return {url:c.url.toLowerCase(),key:c.key,token:c.token.toLowerCase()};
 }
 const validKey=k=>typeof k==='string'&&/^[a-f0-9]{64}$/.test(k);
-const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-function parseVoice(text,s){
- const str=norm(text), words=' '+str+' ';
- const matches=s.team.filter(e=>words.includes(' '+norm(e.name)+' '));
- if(matches.length!==1)throw Error('Di un solo nombre del equipo, exactamente como aparece en la cola.');
- const e=matches[0], id=e.id, clean=words.replace(' '+norm(e.name)+' ',' ').trim();
- const busy=s.busy.find(x=>x.id===id);
- const positionWords={primero:1,primera:1,primer:1,uno:1,segundo:2,segunda:2,dos:2,tercero:3,tercera:3,tercer:3,tres:3,cuarto:4,cuarta:4,cuatro:4,quinto:5,quinta:5,cinco:5,sexto:6,sexta:6,seis:6,septimo:7,septima:7,siete:7,octavo:8,octava:8,ocho:8,noveno:9,novena:9,nueve:9,decimo:10,decima:10,diez:10};
- // Delimit commands to recognized verbs and exactly one intention.
- if(/\b(no|nunca|ni|excepto|despues|antes|y|o|si)\b/.test(clean))throw Error('Usa una sola instrucción directa, sin condiciones ni negaciones.');
- let options=[];
- const finishing=/\b(termino|terminado|termina|terminar|finaliza|finalizado|finalizo|finalizar|acabo|acabado|acaba|acabar|listo|lista)\b/.test(clean);
- if(finishing)options.push({type:'finish',id,at:busy?.at,attention_id:busy?.attention_id});
- const back=/\b(vuelve|volver|volvio|vuelto|regresa|regreso|regresar|regresado|disponible|reincorpora|reincorporar|reincorporado)\b/.test(clean);
- if(/\b(fuera|sale|salir|pausa|salio|salido|saca|sacar)\b/.test(clean)&&!(back&&/\bde fuera\b/.test(clean)))options.push({type:'away',id});
- if(back)options.push({type:'back',id});
- if(/\b(recurrente|habitual)\b/.test(clean))options.push({type:'returning',id});
- else if(!finishing&&/\b(atiende|atienda|atender|atencion|asigna|asignar)\b/.test(clean))options.push({type:'assign_manual',id});
- const move=clean.match(/\b(?:posicion|puesto|lugar|turno)\s+(\d{1,2}|[a-z]+)\b/)||clean.match(/\ben\s+(?:la\s+|el\s+)?(\d{1,2}|[a-z]+)\b/);
- const ord=clean.split(' ').find(w=>positionWords[w]);
- if((/\b(siguiente|primero|primera|primer)\b/.test(clean)||/\ble toca\b/.test(clean))&&!move)options.push({type:'move',id,position:0});
- else if((move&&(/^[0-9]+$/.test(move[1])||positionWords[move[1]]))||ord||/\b(ultimo|ultima|final de la cola)\b/.test(clean)){
-  const token=move?.[1], n=positionWords[token]||(/^[0-9]+$/.test(token||'')?Number(token):null)||positionWords[ord];
-  const pos=/\b(ultimo|ultima|final de la cola)\b/.test(clean)?s.queue.length-1:n!=null?n-1:-1;
-  if(pos>=0)options.push({type:'move',id,position:pos});
- }
- if(options.length!==1)throw Error('No he reconocido una instrucción única. Prueba «'+e.name+' ha terminado» o «pon a '+e.name+' en posición 2».');
- const action=options[0];applyLocal(s,action);return action;
-}
-function describe(a,s){const name=s.team.find(x=>x.id===a.id)?.name||'Vendedor';return ({finish:'Finalizar atención de '+name,away:'Sacar a '+name+' de la cola',back:'Reincorporar a '+name,returning:'Cliente recurrente para '+name,assign_manual:'Asignar cliente a '+name,move:'Mover a '+name+' a la posición '+(a.position+1)})[a.type]}
 let config=null,adminKey=null,admin=null,state=blank(),version=null,online=false,pending=false,booting=true,generation=0,netEpoch=0,readTask=null,refreshAgain=false;
 let topic=null,ws=null,wsJoined=false,wsHeartbeat=null,wsJoinTimer=null,wsSignalTimer=null,wsRetry=0,lastRead=0,lastAttempt=0,lastSignal=0,wsRef=0;
 const POLL_REALTIME=8000, POLL_FALLBACK=2000, POLL_OFFLINE=2500, SIGNAL_INTERVAL=200;
-let activeTab='queue',historyVersion=null,historyRows=[],historyTask=null,historyError='',dialogVersion=null,dialogGeneration=null,lastFocus=null,drag=null;
-let roomId=null,roomLocal=false,authLocal=false,persistenceWarning='',dbPromise=null,saveChain=Promise.resolve(),voiceEnabled=saved(AUDIO)===true,announced=null,recognizer=null;
+let activeTab='queue',historyVersion=null,historyRows=[],historyTask=null,historyError='',historyAgain=false,historyCheckedAt=null,dialogVersion=null,dialogGeneration=null,lastFocus=null,drag=null,awayChoice=null,viewerId=null,viewerRoomId=null;
+let roomId=null,roomLocal=false,authLocal=false,persistenceWarning='',dbPromise=null,saveChain=Promise.resolve();
 const canWrite=()=>!!config&&online&&!document.hidden&&navigator.onLine!==false&&!pending&&!booting&&!!admin&&validKey(adminKey);
-const nameOf=id=>state.team.find(x=>x.id===id)?.name||'Vendedor';
-function msg(s){$('notice').textContent=s||''}
+const nameOf=id=>state.team.find(x=>x.id===id)?.name||tx('Vendedor');
+function msg(s){lastNotice=s||'';$('notice').textContent=tx(lastNotice)}
 function openDB(){
  if(!dbPromise)dbPromise=new Promise(resolve=>{
   try{const req=indexedDB.open('retail-flow-persistence',1), timer=setTimeout(()=>resolve(null),1200);
@@ -114,7 +271,7 @@ function readLocal(key){try{return {ok:true,value:JSON.parse(localStorage.getIte
 function writeLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 function deleteLocal(key){try{localStorage.removeItem(key);return localStorage.getItem(key)===null}catch{return false}}
 function cachedAdmin(id){const a=saved(AUTH);return a?.roomId===id&&validKey(a.key)?a.key:null}
-function warnPersistence(text){persistenceWarning=text||'';if($('persistence'))$('persistence').textContent=persistenceWarning}
+function warnPersistence(text){persistenceWarning=text||'';if($('persistence'))$('persistence').textContent=tx(persistenceWarning)}
 function storeAdmin(key){
  const record={roomId,key:validKey(key)?key:null};
  let ok=writeLocal(AUTH,record);
@@ -187,7 +344,6 @@ function loadCached(record){
  adminKey=validKey(record.adminKey)&&roomLocal?record.adminKey:null;authLocal=!!adminKey;
  state=validState(record.state)?compact(record.state):blank();version=null;online=false;admin=null;fill(config);
 }
-function cancelSpeech(){try{globalThis.speechSynthesis?.cancel()}catch{}}
 function accessCurrent(){
  if(roomLocal){const r=readLocal(SESSION);if(!r.ok||r.value?.roomId!==roomId)return false}
  if(authLocal){const a=readLocal(AUTH);if(!a.ok||a.value?.roomId!==roomId||a.value?.key!==adminKey)return false}
@@ -199,30 +355,22 @@ async function rpc(name,body,c=config,timeout=6500){
   let res;
   try{res=await fetch(c.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json',...(c.key.startsWith('eyJ')?{Authorization:'Bearer '+c.key}:{})},body:JSON.stringify(body),cache:'no-store',signal:controller.signal})}
   catch{const e=Error('No se pudo contactar con la sala.');e.retryable=true;throw e}
-  if(!res.ok){const e=Error(res.status===404?'Actualiza Supabase con la migración V1.4.1 (compatible con V1.4.2).':res.status===401||res.status===403?'Acceso no autorizado. Comprueba los datos de sala o tu clave.':'No se confirmó la operación ('+res.status+').');e.status=res.status;e.retryable=res.status===408||res.status===429||res.status>=500;throw e}
+  if(!res.ok){const e=Error(res.status===404?'Actualiza Supabase con la migración V1.4.1 (compatible con V1.5.1).':res.status===401||res.status===403?'Acceso no autorizado. Comprueba los datos de sala o tu clave.':'No se confirmó la operación ('+res.status+').');e.status=res.status;e.retryable=res.status===408||res.status===429||res.status>=500;throw e}
   try{return await res.json()}catch{const e=Error('Respuesta incompleta.');e.retryable=true;throw e}
  }finally{clearTimeout(timer)}
 }
 function checkResponse(d,unchangedAllowed=false){
- if(d?.protocol!==PROTOCOL)throw Error('Actualiza Supabase con la migración V1.4.1 (compatible con V1.4.2).');
+ if(d?.protocol!==PROTOCOL)throw Error('Actualiza Supabase con la migración V1.4.1 (compatible con V1.5.1).');
  if(!Number.isSafeInteger(d.version)||d.version<0||!(d.admin===null||d.admin==='Kartick'||d.admin==='Diyal')||typeof d.topic!=='string'||!/^rf141-[0-9a-f]{64}$/.test(d.topic))throw Error('Respuesta de sala inválida.');
  if(d.unchanged===true&&unchangedAllowed&&d.version===version)return;
  if(!validState(d.state)||!d.state.busy.every(x=>typeof x.attention_id==='string'&&x.attention_id))throw Error('Estado de sala inválido.');
 }
-function announceNext(id,force=false){
- if(!voiceEnabled||!online||!config||recognizer||document.hidden||!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance)return;
- if(!force&&announced===id)return;
- announced=id;cancelSpeech();if(!id)return;
- try{const u=new SpeechSynthesisUtterance('Ahora le toca a '+nameOf(id));u.lang='es-ES';u.rate=1;speechSynthesis.speak(u)}catch{}
-}
-function accept(data,{allowUnchanged=false,announce=true}={}){
+function accept(data,{allowUnchanged=false}={}){
  checkResponse(data,allowUnchanged);
- const oldNext=state.queue[0],wasOnline=online,oldAdmin=admin,oldVersion=version;
+ const wasOnline=online,oldAdmin=admin,oldVersion=version;
  if(data.unchanged!==true)state=compact(data.state);
  version=data.version;topic=data.topic;admin=data.admin;online=navigator.onLine!==false&&!document.hidden;lastRead=Date.now();
  if(adminKey&&!admin&&online){adminKey=null;storeAdmin(null);msg('La clave de administrador ya no es válida. Continúas en modo consulta.')}
- if(announce&&wasOnline&&online&&oldNext!==state.queue[0])announceNext(state.queue[0]);
- else if(!wasOnline)announced=state.queue[0]||null;
  if(activeTab==='history'&&historyVersion!==version)loadHistory();
  return oldVersion!==version||oldAdmin!==admin||wasOnline!==online;
 }
@@ -296,64 +444,117 @@ async function dispatch(a,expected=version){
  }catch(e){if(owner===generation&&!accessCurrent()){syncAccessFromStorage();return false}if(owner===generation){online=false;admin=null;if(e.status===401||e.status===403){adminKey=null;storeAdmin(null)}msg(e.message+' Revisa la cola antes de repetir.')}return false}
  finally{if(owner===generation){pending=false;render();if(refreshAgain||!online){refreshAgain=false;refresh()}}}
 }
-function renderConnection(){
- $('connection').textContent=booting?'Conectando…':!config?'Sin sala':online?(admin?'● Admin · '+admin:'● Consulta'):'Sin confirmar';
- $('syncMode').textContent=online?(wsJoined?'Tiempo real':'Actualización automática'):'Desconectado';
+function viewerSelection(){
+ if(!roomId){viewerRoomId=null;viewerId=null;return null}
+ if(viewerRoomId!==roomId){
+  const v=saved(VIEWER);viewerRoomId=roomId;viewerId=v?.roomId===roomId&&typeof v.id==='string'?v.id:null;
+ }
+ if(viewerId&&!state.team.some(x=>x.id===viewerId)){return null}
+ return viewerId;
 }
-function btn(action,id,text,klass='outline',extra=''){return '<button class="'+klass+'" data-action="'+action+'" data-id="'+esc(id)+'" '+(canWrite()?'':'disabled')+' '+extra+'>'+text+'</button>'}
-function person(id,detail,buttons,index){
- const label=nameOf(id);return '<div class="person '+(index===0?'first':'')+'" '+(index!==undefined?'data-queue-id="'+esc(id)+'" draggable="'+canWrite()+'"':'')+'><div class="avatar">'+(index!==undefined?index+1:esc(label.slice(0,1).toUpperCase()))+'</div><div class="info"><strong>'+esc(label)+'</strong>'+(detail?'<span class="muted">'+esc(detail)+'</span>':'')+'</div><div class="actions '+(index!==undefined?'queue-actions':'')+'">'+buttons+'</div></div>';
+function chooseViewer(id){
+ if(!config||!roomId)return;
+ viewerRoomId=roomId;viewerId=state.team.some(e=>e.id===id)?id:null;
+ try{localStorage.setItem(VIEWER,JSON.stringify({roomId,id:viewerId}))}catch{}
+ render();
+}
+function renderViewer(isAdmin){
+ $('viewerCard').classList.toggle('hidden',!config||isAdmin||!!adminKey);
+ const id=viewerSelection(),select=$('viewerSelect'),pick=id||'';
+ const opts='<option value="">'+esc(tx('Elige tu nombre'))+'</option>'+state.team.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+ if(select.innerHTML!==opts)select.innerHTML=opts;
+ select.value=pick;
+ const pos=id?state.queue.indexOf(id):-1;
+ const serving=id&&state.busy.some(x=>x.id===id), away=id&&state.away.includes(id);
+ $('viewerPosition').textContent=!id?'—':pos>=0?String(pos+1):serving?tx('Atendiendo'):away?tx('Fuera'):'—';
+ $('viewerHint').textContent=!id?tx('Selecciona tu nombre para ver tu posición.'):!online?tx('Posición sin confirmar'):pos===0?tx('Eres el siguiente'):pos===1?tx('1 persona antes que tú'):pos>1?pos+tx(' personas antes que tú'):serving?tx('Estás atendiendo'):away?tx('Estás fuera de la cola'):'—';
+}
+function duration(at,now=Date.now()){
+ const start=Date.parse(at);if(!Number.isFinite(start))return '—';
+ const sec=Math.max(0,Math.floor((now-start)/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60,pad=n=>String(n).padStart(2,'0');
+ return (h?pad(h)+':':'')+pad(m)+':'+pad(s);
+}
+function updateElapsed(){
+ if(document.hidden)return;
+ document.querySelectorAll('[data-elapsed-at]').forEach(x=>{x.textContent=duration(x.dataset.elapsedAt)});
+}
+function renderConnection(){
+ $('connection').setAttribute('data-live',String(online));
+ $('connection').textContent=tx(booting?'Conectando…':!config?'Sin sala':online?(admin?'● Admin · '+admin:'● Consulta'):'Sin confirmar');
+ $('syncMode').textContent=tx(online?(wsJoined?'Tiempo real':'Actualización automática'):'Desconectado');
+}
+function btn(action,id,text,klass='outline',extra=''){return '<button class="'+klass+'" data-action="'+action+'" data-id="'+esc(id)+'" '+(canWrite()?'':'disabled')+' '+extra+'>'+esc(tx(text))+'</button>'}
+function person(id,detail,buttons,index,elapsedAt=null){
+ const label=nameOf(id),self=!admin&&viewerSelection()===id;return '<div class="person '+(index===0?'first ':'')+(self?'self':'')+'" '+(index!==undefined?'data-queue-id="'+esc(id)+'" draggable="'+canWrite()+'"':'')+'><div class="avatar">'+(index!==undefined?index+1:esc(label.slice(0,1).toUpperCase()))+'</div><div class="info"><strong>'+esc(label)+(self?' <span class="self-badge">'+esc(tx('Tú'))+'</span>':'')+'</strong>'+(detail?'<span class="muted">'+esc(tx(detail))+'</span>':'')+'</div>'+(elapsedAt?'<span class="elapsed" data-elapsed-at="'+esc(elapsedAt)+'" aria-label="'+esc(tx('Tiempo en atención'))+'">'+esc(duration(elapsedAt))+'</span>':'')+'<div class="actions '+(index!==undefined?'queue-actions':'')+'">'+buttons+'</div></div>';
 }
 function render(){
- renderConnection();const isAdmin=!!admin&&!!config,ready=canWrite(),n=state.queue[0];
- $('storeName').textContent=state.store||'Mi tienda';
+ renderConnection();const isAdmin=!!admin&&!!config,ready=canWrite(),n=state.queue[0];renderViewer(isAdmin);
+ $('storeName').textContent=tx(state.store||'Mi tienda');
  $('setupCard').classList.toggle('hidden',booting||!!config);$('turnBoard').classList.toggle('hidden',!config&&!booting);
  $('turnBoard').classList.toggle('stale',!online);
- $('nextName').textContent=n?nameOf(n):!online?'—':'Todos ocupados o fuera';
- $('nextHint').textContent=booting?'Recuperando tu sala…':!online?'Última cola guardada · esperando conexión':pending?'Confirmando cambio…':n?'Recibe al próximo cliente':state.team.length?'No hay nadie disponible':'No hay vendedores';
+ $('nextName').textContent=n?nameOf(n):!online?'—':tx('Todos ocupados o fuera');
+ $('nextHint').textContent=tx(booting?'Recuperando tu sala…':!online?'Última cola guardada · esperando conexión':pending?'Confirmando cambio…':n?'Recibe al próximo cliente':state.team.length?'No hay nadie disponible':'No hay vendedores');
+ $('nextHint').classList.toggle('hidden',!booting&&online&&!pending&&!!n);
+ $('turnBoard').classList.toggle('readonly',!isAdmin);
  document.querySelectorAll('.admin-only').forEach(el=>el.classList.toggle('hidden',!isAdmin));
  for(const id of ['assign','other','returning'])$(id).disabled=!ready||!state.queue.length;
- $('voiceCommand').disabled=!ready;
- $('busyCount').textContent=state.busy.length;$('queueCount').textContent=state.queue.length+' disponibles';$('awayCount').textContent=state.away.length;
+ $('busyCount').textContent=state.busy.length;$('queueCount').textContent=state.queue.length+tx(' disponibles');$('awayCount').textContent=state.away.length;
  $('busyCard').classList.toggle('hidden',!state.busy.length);
- $('busyList').innerHTML=state.busy.map(x=>person(x.id,x.returning?'Cliente recurrente':'En atención',isAdmin?btn('finish',x.id,'Terminó','primary'):'')).join('');
- $('queueList').innerHTML=state.queue.map((id,i)=>person(id,i===0?'Siguiente':'',isAdmin?btn('move',id,'Mover','outline move','aria-label="Mover a '+esc(nameOf(id))+'"')+btn('away',id,'Salir','outline out','aria-label="Sacar de la cola a '+esc(nameOf(id))+'"'):'',i)).join('')||'<p class="empty">Nadie en espera.</p>';
+ $('busyList').innerHTML=state.busy.map(x=>person(x.id,x.returning?'Cliente recurrente':'',isAdmin?btn('finish',x.id,'Terminó','primary'):'',undefined,x.at)).join('');
+ $('queueList').innerHTML=state.queue.map((id,i)=>person(id,i===0?'Siguiente':'',isAdmin?btn('move',id,'Mover','outline move','aria-label="'+(language==='en'?'Move ':'Mover a ')+esc(nameOf(id))+'"')+btn('away',id,'Salir','outline out','aria-label="'+(language==='en'?'Move out of queue: ':'Sacar de la cola a ')+esc(nameOf(id))+'"'):'',i)).join('')||'<p class="empty">'+tx('Nadie en espera.')+'</p>';
  $('awayCard').classList.toggle('hidden',!state.away.length);
- $('awayList').innerHTML=state.away.map(id=>person(id,'Fuera',isAdmin?btn('back',id,'Volvió','primary'):'')).join('');
+ const expanded=awayChoice===null?(isAdmin&&state.queue.length===0&&state.busy.length===0):awayChoice;
+ $('awayToggle').setAttribute('aria-expanded',String(expanded));$('awayList').classList.toggle('hidden',!expanded);
+ $('awayList').innerHTML=state.away.map(id=>person(id,'Fuera',isAdmin?btn('back',id,'Atender','primary'):'')).join('');
  $('teamCard').classList.toggle('hidden',!config);
  $('teamList').innerHTML=state.team.map(e=>person(e.id,state.busy.some(x=>x.id===e.id)?'Atendiendo':state.away.includes(e.id)?'Fuera':'Disponible',isAdmin&&!state.busy.some(x=>x.id===e.id)?btn('remove',e.id,'Retirar','danger'):'')).join('');
  $('addForm').querySelector('button').disabled=!ready;
- $('roleLabel').textContent=admin?'Admin · '+admin:adminKey?'Acceso sin confirmar':'Consulta';
- $('roleText').textContent=admin?'Puedes gestionar la cola de toda la tienda.':'Solo Kartick y Diyal pueden modificar los turnos.';
+ $('roleLabel').textContent=tx(admin?'Admin · '+admin:adminKey?'Acceso sin confirmar':'Consulta');
+ $('roleText').textContent=tx(admin?'Puedes gestionar la cola de toda la tienda.':'Solo Kartick y Diyal pueden modificar los turnos.');
  $('adminForm').classList.toggle('hidden',!!adminKey);$('logout').classList.toggle('hidden',!adminKey);
  $('login').disabled=!config||!online||pending||booting;$('logout').disabled=booting;
  $('connect').disabled=pending||booting;$('disconnect').disabled=!config||pending||booting;$('share').disabled=!config||!online||pending;
- $('modeNote').textContent=config?'La sala está guardada en este navegador. El enlace de consulta nunca incluye la clave de administrador.':'Conecta tu sala una vez. No uses la clave secret ni service_role.';
- $('persistence').textContent=persistenceWarning;
- $('audio').setAttribute('aria-pressed',String(voiceEnabled));$('audio').setAttribute('aria-label',voiceEnabled?'Desactivar avisos de voz':'Activar avisos de voz');
+ $('modeNote').textContent=tx(config?'La sala está guardada en este navegador. El enlace de consulta nunca incluye la clave de administrador.':'Conecta tu sala una vez. No uses la clave secret ni service_role.');
+ $('persistence').textContent=tx(persistenceWarning);
  if(dialogVersion!==null&&(dialogVersion!==version||dialogGeneration!==generation||!canWrite())){close();msg('La cola ha cambiado o no está confirmada. Vuelve a seleccionar.')}
 }
 function renderHistory(){
- $('logList').innerHTML=historyRows.length?historyRows.map(l=>'<div class="log"><div><strong>'+esc(l.name)+'</strong><div class="muted">'+esc(l.action)+'</div>'+(l.actor?'<div class="actor">Por '+esc(l.actor)+'</div>':'')+'</div><time>'+esc(new Date(l.time).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'}))+'<br>'+esc(new Date(l.time).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))+'</time></div>').join(''):'<p class="empty">'+esc(historyError||(historyTask?'Cargando movimientos…':'Sin movimientos.'))+'</p>';
- if(historyError&&historyRows.length)$('logList').insertAdjacentHTML('afterbegin','<p class="note">'+esc(historyError)+'</p>');
+ const stamp=historyCheckedAt===null?'':tx('Última actualización: ')+new Date(historyCheckedAt).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ const status=historyTask?tx(historyAgain?'Actualizando… se volverá a consultar.':'Actualizando…'):historyError?tx(historyError)+(stamp?' · '+stamp:''):stamp;
+ $('historyStatus').textContent=status;
+ $('reloadHistory').textContent=tx(historyTask?'Actualizando…':'Actualizar');
+ $('reloadHistory').setAttribute('aria-busy',String(!!historyTask));
+ $('logList').innerHTML=historyRows.length?historyRows.map(l=>'<div class="log"><div><strong>'+esc(l.name)+'</strong><div class="muted">'+esc(tx(l.action))+'</div>'+(l.actor?'<div class="actor">'+tx('Por ')+esc(l.actor)+'</div>':'')+'</div><time>'+esc(new Date(l.time).toLocaleDateString(uiLocale(),{day:'2-digit',month:'2-digit'}))+'<br>'+esc(new Date(l.time).toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'}))+'</time></div>').join(''):'<p class="empty">'+esc(tx(historyError||(historyTask?'Cargando movimientos…':'Sin movimientos.')))+'</p>';
 }
 async function loadHistory(force=false){
  if(!config){historyError='Conecta la sala para consultar los movimientos.';renderHistory();return}
- if(historyTask||(!force&&historyVersion===version&&version!==null))return;
- const task={},owner=generation,c=config;historyTask=task;historyError='';renderHistory();
- try{const data=await rpc('rf_history_v141',{p_token:c.token},c);
-  if(owner!==generation)return;
+ if(historyTask){
+  // Do not discard a manual refresh while an automatic one is in flight.
+  if(force||historyVersion!==version){historyAgain=true;renderHistory()}
+  return;
+ }
+ if(!force&&historyVersion===version&&version!==null)return;
+ if(navigator.onLine===false){historyError='Sin conexión. No se pudo actualizar el historial.';renderHistory();return}
+ const task={},c=config,requestedVersion=version;
+ historyTask=task;historyError='';renderHistory();
+ try{const data=await rpc('rf_history_v141',{p_token:c.token},c,10000);
+  if(!sameRoom(c,config)||historyTask!==task)return;
   if(data?.protocol!==PROTOCOL||!Number.isSafeInteger(data.version)||!Array.isArray(data.log)||!data.log.every(x=>x&&typeof x.name==='string'&&typeof x.action==='string'&&Number.isFinite(Date.parse(x.time))))throw Error('Historial no disponible.');
-  if(historyVersion===null||data.version>=historyVersion){historyVersion=data.version;historyRows=data.log}
- }catch(e){if(owner===generation)historyError='No se ha podido actualizar el historial.'}
- finally{if(historyTask===task){historyTask=null;renderHistory();if(!historyError&&owner===generation&&activeTab==='history'&&version!==null&&historyVersion<version)setTimeout(()=>loadHistory(),100)}}
+  if(historyVersion!==null&&data.version<historyVersion){historyError='Historial pendiente de sincronizar. Pulsa Actualizar.';return}
+  historyVersion=data.version;historyRows=data.log;historyCheckedAt=Date.now();
+  if(version!==null&&historyVersion<version){historyError='Historial pendiente de sincronizar. Pulsa Actualizar.';if(version!==requestedVersion)historyAgain=true}
+ }catch(e){if(sameRoom(c,config)&&historyTask===task)historyError='No se ha podido actualizar el historial.'}
+ finally{if(historyTask===task){
+  historyTask=null;const queued=historyAgain;historyAgain=false;renderHistory();
+  if(queued&&sameRoom(c,config))setTimeout(()=>{if(sameRoom(c,config))loadHistory(true)},100);
+ }}
 }
 function tab(name){
  activeTab=name;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.tab===name)));document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===name));
  if(name==='history')loadHistory();
 }
 function fill(c){$('endpoint').value=c?.url||'';$('publicKey').value=c?.key||'';$('roomToken').value=c?.token||''}
-function clearHistory(){historyRows=[];historyVersion=null;historyError='';historyTask=null;renderHistory()}
+function clearHistory(){historyRows=[];historyVersion=null;historyError='';historyTask=null;historyAgain=false;historyCheckedAt=null;renderHistory()}
 function clearHash(){try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
 function sameRoom(a,b){return !!a&&!!b&&a.url===b.url&&a.token===b.token&&a.key===b.key}
 async function connectRoom(candidate,fromLink=false){
@@ -361,13 +562,13 @@ async function connectRoom(candidate,fromLink=false){
  let c;try{c=validate(candidate)}catch(e){msg(e.message);tab('settings');return false}
  const key=sameRoom(c,config)?adminKey:null;
  // New connection is committed only after a successful read.
- pending=true;generation++;const owner=generation,net=netEpoch;stopSocket();cancelSpeech();readTask=null;refreshAgain=false;close();render();
+ pending=true;generation++;const owner=generation,net=netEpoch;stopSocket();readTask=null;refreshAgain=false;close();render();
  try{
   const d=await rpc('rf_read_v141',{p_token:c.token,p_version:null,p_admin_key:key},c);
   if(owner!==generation||net!==netEpoch||document.hidden)return false;
   checkResponse(d);const changedRoom=!sameRoom(c,config)||!roomId;
-  if(changedRoom){clearHistory();announced=null;cancelSpeech()}
-  config=c;adminKey=key;version=null;online=false;accept(d,{announce:false});fill(c);$('connectionDetails').open=false;
+  if(changedRoom){clearHistory();awayChoice=null}
+  config=c;adminKey=key;version=null;online=false;accept(d);fill(c);$('connectionDetails').open=false;
   const persisted=changedRoom?persistRoom():Promise.resolve(true);
   if(changedRoom)storeAdmin(adminKey);saveSession();if(fromLink)persisted.then(ok=>{if(ok&&owner===generation)clearHash()});
   tab('queue');msg('');wsRetry=0;return true;
@@ -382,7 +583,7 @@ async function login(key){
   const data=await rpc('rf_read_v141',{p_token:config.token,p_version:null,p_admin_key:key});
   if(owner!==generation||net!==netEpoch||document.hidden||!accessCurrent())return;checkResponse(data);
   if(!data.admin){msg('Clave de administrador incorrecta.');return}
-  adminKey=key;accept(data,{announce:false});$('adminKey').value='';const persisted=storeAdmin(key);saveSession();msg('Administración activa: '+admin+(persisted?'':' · solo esta pestaña'));tab('queue');
+  adminKey=key;accept(data);$('adminKey').value='';const persisted=storeAdmin(key);saveSession();msg('Administración activa: '+admin+(persisted?'':' · solo esta pestaña'));tab('queue');
  }catch(e){msg(e.message)}
  finally{if(owner===generation){pending=false;render();wsRetry=0;startSocket();refresh()}}
 }
@@ -391,7 +592,7 @@ async function logout(){
  // Local logout must never depend on a server response. Invalidate all work
  // already in flight; a submitted write may still commit, but cannot restore admin.
  generation++;netEpoch++;pending=false;readTask=null;refreshAgain=false;
- stopSocket();cancelSpeech();adminKey=null;admin=null;close();$('adminKey').value='';
+ stopSocket();adminKey=null;admin=null;close();$('adminKey').value='';
  const cleared=storeAdmin(null);render();
  msg(cleared?(inFlight?'Modo consulta. Había una operación pendiente: comprueba los movimientos al recuperar la conexión.':'Ahora estás en modo consulta.'):'Consulta en esta pestaña. No se pudo borrar la clave guardada: revócala antes de entregar el móvil.');
  refresh();
@@ -400,47 +601,27 @@ async function logout(){
 function showDialog(title,text,html){
  if(!canWrite())return false;
  close();lastFocus=document.activeElement;dialogVersion=version;dialogGeneration=generation;
- $('dialogTitle').textContent=title;$('dialogText').textContent=text;$('dialogOptions').innerHTML=html;$('overlay').classList.remove('hidden');$('cancel').focus();return true;
+ $('dialogTitle').textContent=tx(title);$('dialogText').textContent=tx(text);$('dialogOptions').innerHTML=html;$('overlay').classList.remove('hidden');$('cancel').focus();return true;
 }
-function stopRecording(){if(recognizer){const r=recognizer;recognizer=null;try{r.abort()}catch{}}}
-function close(){stopRecording();dialogVersion=null;dialogGeneration=null;$('overlay').classList.add('hidden');lastFocus?.focus();lastFocus=null}
+function close(){dialogVersion=null;dialogGeneration=null;$('overlay').classList.add('hidden');lastFocus?.focus();lastFocus=null}
 function choose(kind){
  const isReturning=kind==='returning';
- const rows=state.queue.map(id=>'<button class="outline" data-choice-id="'+esc(id)+'"><strong>'+esc(nameOf(id))+'</strong><span>Atender</span></button>').join('');
+ const rows=state.queue.map(id=>'<button class="outline" data-choice-id="'+esc(id)+'"><strong>'+esc(nameOf(id))+'</strong><span>'+tx('Atender')+'</span></button>').join('');
  if(!showDialog(isReturning?'Cliente recurrente':'Asignar cliente', 'Elige a quien atiende. Volverá al final al terminar.', '<div class="choice-list">'+rows+'</div>'))return;
  $('dialogOptions').querySelectorAll('[data-choice-id]').forEach(el=>el.onclick=()=>{const v=dialogVersion,id=el.dataset.choiceId;close();dispatch({type:kind,id},v)});
 }
 function chooseMove(id){
  const pos=state.queue.indexOf(id);
  if(pos<0)return;
- const rows=state.queue.map((_,i)=>'<button class="outline '+(i===pos?'current':'')+'" data-position="'+i+'" '+(i===pos?'disabled':'')+'><strong>'+(i+1)+' · '+(i===0?'Siguiente':'Posición '+(i+1))+'</strong><span>'+esc(i===pos?'Actual':nameOf(state.queue[i]))+'</span></button>').join('');
- if(!showDialog('Mover a '+nameOf(id),'Selecciona su nueva posición. Los demás mantienen su orden relativo.', '<div class="choice-list">'+rows+'</div>'))return;
+ const rows=state.queue.map((_,i)=>'<button class="outline '+(i===pos?'current':'')+'" data-position="'+i+'" '+(i===pos?'disabled':'')+'><strong>'+(i+1)+' · '+(i===0?tx('Siguiente'):(language==='en'?'Position ':'Posición ')+(i+1))+'</strong><span>'+esc(i===pos?tx('Actual'):nameOf(state.queue[i]))+'</span></button>').join('');
+ if(!showDialog((language==='en'?'Move ':'Mover a ')+nameOf(id),'Selecciona su nueva posición. Los demás mantienen su orden relativo.', '<div class="choice-list">'+rows+'</div>'))return;
  $('dialogOptions').querySelectorAll('[data-position]').forEach(el=>el.onclick=()=>{const v=dialogVersion,position=Number(el.dataset.position);close();dispatch({type:'move',id,position},v)});
 }
-function openVoice(){
- if(!showDialog('Instrucción por voz','Di una sola acción y confirma el resultado.', '<label for="commandText">Instrucción</label><textarea id="commandText" rows="2" placeholder="Ej. Nishu ha terminado"></textarea><div class="voice-controls"><button id="record" class="outline">🎙 Grabar</button><button id="parseCommand" class="outline">Revisar</button></div><p class="voice-note">El reconocimiento depende del navegador y puede procesar la voz en su servicio en línea. No digas datos de clientes. También puedes escribir o usar el dictado del teclado.</p><div id="voicePreview" class="voice-preview" role="status"></div><button id="voiceConfirm" class="primary full" disabled>Confirmar cambio</button>'))return;
- let action=null,finalTranscript=false,recognitionError=false;
- const input=$('commandText'),preview=$('voicePreview'),button=$('voiceConfirm'),record=$('record'),Speech=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
- const check=()=>{action=null;button.disabled=true;if(recognizer){preview.textContent='Termina el audio antes de revisar.';return}try{action=parseVoice(input.value,state);preview.textContent=describe(action,state);button.disabled=false}catch(e){preview.textContent=e.message}};
- input.oninput=()=>{action=null;button.disabled=true;preview.textContent=''};
- $('parseCommand').onclick=check;
- button.onclick=()=>{if(!action)return;const v=dialogVersion,a=action;close();dispatch(a,v)};
- if(!Speech){record.disabled=true;record.textContent='Micrófono no disponible';return}
- record.onclick=()=>{
-  if(recognizer){try{recognizer.stop();record.textContent='Procesando…';record.disabled=true}catch{stopRecording();record.textContent='🎙 Grabar';record.disabled=false}return}
-  try{
-   globalThis.speechSynthesis?.cancel();const r=new Speech();recognizer=r;r.lang='es-ES';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
-   input.value='';action=null;finalTranscript=false;recognitionError=false;button.disabled=true;preview.textContent='Escuchando…';record.textContent='■ Terminar audio';record.classList.add('recording');
-   r.onresult=ev=>{if(recognizer!==r)return;action=null;button.disabled=true;const results=Array.from(ev.results);input.value=results.map(x=>x[0].transcript).join(' ');finalTranscript=results.length>0&&results.every(x=>x.isFinal)};
-   r.onerror=()=>{if(recognizer===r){recognitionError=true;action=null;button.disabled=true;preview.textContent='No se pudo reconocer el audio. Comprueba el permiso del micrófono o usa el teclado.'}};
-   r.onend=()=>{if(recognizer===r){recognizer=null;record.textContent='🎙 Grabar';record.classList.remove('recording');record.disabled=false;if(finalTranscript&&!recognitionError&&input.value.trim())check();else if(input.value.trim()){action=null;button.disabled=true;preview.textContent='Transcripción incompleta. Corrige el texto y pulsa Revisar.'}}};
-   r.start();
-  }catch{stopRecording();record.textContent='🎙 Grabar';record.classList.remove('recording');record.disabled=false;preview.textContent='No se pudo iniciar el micrófono. Usa el dictado del teclado.'}
- };
- // El botón principal solicita grabar explícitamente. Requiere permiso del navegador.
- record.onclick();
-}
 $('cancel').onclick=close;
+$('langES').onclick=()=>setLanguage('es');
+$('langEN').onclick=()=>setLanguage('en');
+$('viewerSelect').onchange=e=>chooseViewer(e.target.value);
+$('awayToggle').onclick=()=>{awayChoice=$('awayToggle').getAttribute('aria-expanded')!=='true';render()};
 document.addEventListener('keydown',e=>{if($('overlay').classList.contains('hidden'))return;if(e.key==='Escape'){close();return}if(e.key==='Tab'){const els=[...$('overlay').querySelectorAll('button,textarea,input')].filter(el=>!el.disabled);if(e.shiftKey&&document.activeElement===els[0]){e.preventDefault();els.at(-1)?.focus()}else if(!e.shiftKey&&document.activeElement===els.at(-1)){e.preventDefault();els[0]?.focus()}}});
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');if(!b||!canWrite())return;
@@ -448,7 +629,7 @@ document.addEventListener('click',e=>{
  if(type==='move')chooseMove(id);
  else if(type==='finish'&&attention)dispatch({type,id,at:attention.at,attention_id:attention.attention_id});
  else if(type==='remove'){
-  if(showDialog('Retirar a '+nameOf(id),'Se elimina del equipo, no del historial.','<button id="removeConfirm" class="danger full">Retirar del equipo</button>'))$('removeConfirm').onclick=()=>{const v=dialogVersion;close();dispatch({type,id},v)};
+  if(showDialog((language==='en'?'Remove ':'Retirar a ')+nameOf(id),'Se elimina del equipo, no del historial.','<button id="removeConfirm" class="danger full">'+tx('Retirar del equipo')+'</button>'))$('removeConfirm').onclick=()=>{const v=dialogVersion;close();dispatch({type,id},v)};
  }else if(type==='away'||type==='back')dispatch({type,id});
 });
 $('queueList').addEventListener('dragstart',e=>{const row=e.target.closest('[data-queue-id]');if(!canWrite()||!row||e.target.closest('button')){e.preventDefault();return}drag={id:row.dataset.queueId,version,generation};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',drag.id)});
@@ -456,7 +637,7 @@ $('queueList').addEventListener('dragover',e=>{if(drag&&canWrite()&&e.target.clo
 $('queueList').addEventListener('drop',e=>{const row=e.target.closest('[data-queue-id]');if(!drag||!row)return;e.preventDefault();const d=drag;drag=null;if(d.generation===generation&&d.version===version){const position=state.queue.indexOf(row.dataset.queueId);if(position>=0&&state.queue[position]!==d.id)dispatch({type:'move',id:d.id,position},d.version)}});
 document.addEventListener('dragend',()=>{drag=null});
 $('assign').onclick=()=>dispatch({type:'assign',id:state.queue[0]});
-$('other').onclick=()=>choose('assign_manual');$('returning').onclick=()=>choose('returning');$('voiceCommand').onclick=openVoice;
+$('other').onclick=()=>choose('assign_manual');$('returning').onclick=()=>choose('returning');
 $('goConnect').onclick=()=>{tab('settings');$('connectionDetails').open=true};
 $('reloadHistory').onclick=()=>loadHistory(true);
 document.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
@@ -465,25 +646,19 @@ $('adminForm').onsubmit=e=>{e.preventDefault();login($('adminKey').value)};
 $('logout').onclick=logout;
 $('connect').onclick=()=>connectRoom({url:$('endpoint').value.trim().replace(/\/$/,''),key:$('publicKey').value.trim(),token:$('roomToken').value.trim()},new URLSearchParams(location.hash.slice(1)).has('token'));
 $('disconnect').onclick=()=>{
- if(!config||pending||!confirm('¿Desconectar este móvil? La cola se conserva en Supabase.'))return;
- generation++;netEpoch++;readTask=null;stopSocket();cancelSpeech();close();config=null;state=blank();adminKey=null;admin=null;version=null;online=false;topic=null;announced=null;fill(null);clearHash();clearHistory();persistRoom();const cleared=storeAdmin(null);render();tab('queue');msg(cleared?'Móvil desconectado.':'Móvil desconectado en esta pestaña; revoca la clave guardada antes de entregar el móvil.');
+ if(!config||pending||!confirm(tx('¿Desconectar este móvil? La cola se conserva en Supabase.')))return;
+ generation++;netEpoch++;readTask=null;stopSocket();close();config=null;state=blank();adminKey=null;admin=null;version=null;online=false;topic=null;fill(null);clearHash();clearHistory();persistRoom();const cleared=storeAdmin(null);render();tab('queue');msg(cleared?'Móvil desconectado.':'Móvil desconectado en esta pestaña; revoca la clave guardada antes de entregar el móvil.');
 };
 $('share').onclick=async()=>{if(!config)return;try{const url=new URL(location.href);url.hash=new URLSearchParams({url:config.url,key:config.key,token:config.token}).toString();await navigator.clipboard.writeText(url.href);msg('Enlace de consulta copiado. Compártelo solo con el equipo.')}catch{msg('No se pudo copiar. Comprueba los permisos del portapapeles.')}};
-$('audio').onclick=()=>{
- if(!globalThis.speechSynthesis||!globalThis.SpeechSynthesisUtterance){msg('Este navegador no admite avisos de voz.');return}
- voiceEnabled=!voiceEnabled;try{localStorage.setItem(AUDIO,JSON.stringify(voiceEnabled))}catch{}
- if(voiceEnabled){if(state.queue[0]&&online)announceNext(state.queue[0],true);else{try{const u=new SpeechSynthesisUtterance('Avisos de voz activados');u.lang='es-ES';speechSynthesis.speak(u)}catch{}}}
- else speechSynthesis.cancel();render();
-};
-window.addEventListener('offline',()=>{netEpoch++;online=false;admin=null;stopSocket();cancelSpeech();close();msg('Sin conexión. No se pueden modificar turnos.');render()});
+window.addEventListener('offline',()=>{netEpoch++;online=false;admin=null;stopSocket();close();msg('Sin conexión. No se pueden modificar turnos.');render()});
 function wake(){if(document.hidden)return;wsRetry=0;refresh()}
 window.addEventListener('online',wake);window.addEventListener('focus',wake);
-window.addEventListener('pageshow',e=>{if(e.persisted){netEpoch++;online=false;admin=null;stopSocket();cancelSpeech();close();render();wake()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){netEpoch++;stopSocket();cancelSpeech();close();online=false;admin=null;render()}else{online=false;admin=null;render();wake()}});
+window.addEventListener('pageshow',e=>{if(e.persisted){netEpoch++;online=false;admin=null;stopSocket();close();render();wake()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){netEpoch++;stopSocket();close();online=false;admin=null;render()}else{online=false;admin=null;render();wake()}});
 function syncAccessFromStorage(){
  const r=localRoom(),same=r&&r.roomId===roomId&&sameRoom(r.config,config);
  if(same&&r.adminKey===adminKey)return;
- generation++;netEpoch++;pending=false;readTask=null;stopSocket();cancelSpeech();close();
+ generation++;netEpoch++;pending=false;readTask=null;stopSocket();close();
  config=null;adminKey=null;admin=null;online=false;state=blank();version=null;topic=null;roomId=null;roomLocal=false;authLocal=false;clearHistory();
  if(r?.config){try{loadCached(r)}catch{fill(null)}}else{roomId=r?.roomId||null;roomLocal=!!r;fill(null)}
  render();refresh();
@@ -498,9 +673,9 @@ window.addEventListener('storage',e=>{
   syncAccessFromStorage();
  }
 });
-setInterval(()=>{if(!config||document.hidden||booting)return;const delay=wsJoined?POLL_REALTIME:POLL_FALLBACK;if(!readTask&&!pending&&Date.now()-Math.max(lastRead,lastAttempt)>=(online?delay:POLL_OFFLINE))refresh();if(!ws&&online)startSocket()},500);
+setInterval(()=>{if(!config||document.hidden||booting)return;updateElapsed();const delay=wsJoined?POLL_REALTIME:POLL_FALLBACK;if(!readTask&&!pending&&Date.now()-Math.max(lastRead,lastAttempt)>=(online?delay:POLL_OFFLINE))refresh();if(!ws&&online)startSocket()},500);
 async function start(){
- render();
+ applyLocale();render();
  const hash=new URLSearchParams(location.hash.slice(1)),startGeneration=generation;
  let early=null;
  try{
