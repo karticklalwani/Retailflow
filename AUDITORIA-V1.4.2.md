@@ -1,0 +1,17 @@
+# Retail Flow V1.4.2 — corrección revisada por Jarvis
+Fecha: 23/12/2026. Se conserva la V1.4.1 original y no se ha modificado GitHub, Vercel ni Supabase.
+
+## Cambios realizados
+- **Cierre de administración inmediato:** disponible aunque haya una operación pendiente o se haya perdido Internet. Incrementa la generación y época de red, invalida las respuestas anteriores, cancela reintentos posteriores, borra la credencial local y no reactiva los permisos por una respuesta tardía. Si la operación ya estaba enviada, el servidor puede confirmarla: no se deshace, se comprueba la cola e historial al reconectar. Si el almacenamiento impide borrar la clave, la interfaz advierte de revocarla antes de prestar el móvil.
+- **Arranque en paralelo:** pinta la última cola guardada, inicia una consulta de solo lectura al servidor en paralelo a IndexedDB si hay una sala local conocida y no hay invitación nueva, y únicamente acepta el resultado tras reconciliar la identidad y clave actuales. Nunca usa una respuesta anterior para activar administración en una sala distinta. No inicia una consulta especulativa a una sala anterior cuando se abre un enlace de invitación.
+- **Actualización más eficiente:** los mensajes Realtime siguen llevando a lecturas inmediatas; una señal cercana a otra provoca una lectura final agrupada en vez de perderse. Sondeo de respaldo 8 s si WebSocket está unido, 2 s si no lo está, 2,5 s cuando la conexión no está confirmada. Siete teléfonos continuamente activos: aprox. 3.150 frente a 8.400 consultas/hora con WebSocket sano (reducción teórica 62,5%), y 12.600 frente a 25.200 en modo sin WebSocket. Una señal perdida puede tardar hasta aproximadamente 8 s en recuperarse por sondeo, más el tiempo de respuesta.
+- No se cambia el modelo de cola, la UI de atención, el historial, los roles, las claves ni el sistema de voz. Se conserva el protocolo 141 y la migración de V1.4.1 sin modificación.
+
+## Validación reproducible
+`node --check public/app.js` y `node --test tests/*.test.cjs`: 43/43 pruebas. Cinco regresiones adicionales sobre cierre con una operación en vuelo, arranque con IndexedDB lento, cierre de sesión desde otra pestaña durante arranque, agrupación de avisos y frecuencia de sondeo. Se conservan las 38 pruebas originales, incluidas 5.000 transiciones simuladas.
+- Migración V1.3.2 → V1.4.1 ejecutada en PostgreSQL aislado vía PGlite con siete vendedores ficticios, conservación de datos y prueba SQL integrada. Comprobados permisos con rol anon, dos finalizaciones desde la misma versión inicial, supresión de las RPC antiguas, repetición de migración sin regenerar claves, reversión por sala inválida, 500 movimientos SQL y 25 reintentos de solicitudes.
+- SQL SHA-256: f9a5b1916f76d79f18f47451f7ce09168934b26bfabe7e92fbe188913aefbf9e.
+- No hay resultados de prueba física de iPhone, conexión real Supabase/Realtime o despliegue Vercel. No afirmamos tiempos medidos de red real.
+
+## Instalación segura
+Si ya ejecutaste correctamente la migración V1.4.1, actualiza solamente public/index.html, public/app.js y public/styles.css; vercel.json no ha cambiado. Si no has migrado todavía, guarda copia de seguridad privada, cierra las sesiones y usa una sola vez migration-v1.4.1.sql (incluida). Nunca repitas seed-team.sql en una sala activa. Prueba primero en un proyecto de test, no en la sala real. Usa dos administradores y un lector, verifica Wi-Fi/5G, cierre de Safari, movimiento de cola, fallo de red y dictado. No copies credenciales al repositorio.
